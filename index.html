@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html manifest="counter.appcache"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Pod Life</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#000;font-family:"Avenir Next",Helvetica,sans-serif;color:#fff}
+button{position:absolute;border:0;background:none;color:inherit;font:inherit}
+.seat{position:absolute;width:50%;height:50%;border:3px solid #000;text-align:center}
+.flip{-webkit-transform:rotate(180deg);transform:rotate(180deg)}
+.life{position:absolute;width:100%;top:50%;margin-top:-75px;font-size:120px;line-height:150px;font-weight:700}
+.minus,.plus{top:0;width:50%;height:75%;font-size:56px}
+.minus{left:0;text-align:left;padding-left:24px}.plus{right:0;text-align:right;padding-right:24px}
+.cmd{left:25%;width:50%;bottom:10px;height:56px;font-size:20px;background:rgba(0,0,0,.35);border-radius:28px}
+.panel{position:absolute;top:0;left:0;right:0;bottom:0;background:#111;display:none;z-index:2}
+.row{position:relative;height:25%;font-size:24px}
+.row span{position:absolute;width:100%;left:0;top:30%}
+.row button,.done{top:8%;width:25%;height:84%;font-size:36px;background:#333;border-radius:10px}
+.row .a{left:3%}.row .b{right:3%}.done{left:35%;width:30%;top:auto;bottom:3%;height:19%;font-size:22px}
+#reset{left:50%;top:50%;width:90px;height:90px;margin:-45px;border-radius:45px;background:#fff;color:#000;font-size:18px;z-index:3}
+</style></head><body>
+<button id="reset">Reset</button>
+<script>
+var names=['Red','Blue','Green','Purple'],colors=['#a33327','#1f5c99','#2c6e45','#5b3a7e'];
+var pos=[[0,0],[50,0],[0,50],[50,50]],state,seats=[],armed=false;
+function fresh(){var s=[],i;for(i=0;i<4;i++)s.push({life:40,cmd:[0,0,0,0]});return s;}
+try{state=JSON.parse(localStorage.getItem('pod'))||fresh();}catch(e){state=fresh();}
+function el(tag,cls,parent,text){var e=document.createElement(tag);e.className=cls;if(text)e.textContent=text;parent.appendChild(e);return e;}
+function draw(){
+  seats.forEach(function(s,i){
+    var p=state[i],dead=p.life<=0||Math.max.apply(null,p.cmd)>=21;
+    s.life.textContent=p.life;s.box.style.opacity=dead?0.4:1;
+    s.nums.forEach(function(n){n.e.textContent=names[n.j]+': '+p.cmd[n.j];});
+  });
+  try{localStorage.setItem('pod',JSON.stringify(state));}catch(e){}
+}
+names.forEach(function(name,i){
+  var box=el('div','seat'+(i<2?' flip':''),document.body);
+  box.style.left=pos[i][0]+'%';box.style.top=pos[i][1]+'%';box.style.background=colors[i];
+  var life=el('div','life',box);
+  el('button','minus',box,'\u2212').onclick=function(){state[i].life--;draw();};
+  el('button','plus',box,'+').onclick=function(){state[i].life++;draw();};
+  var open=el('button','cmd',box,'Commander damage');
+  var panel=el('div','panel',box),nums=[];
+  names.forEach(function(other,j){
+    if(i===j)return;
+    var row=el('div','row',panel);
+    nums.push({j:j,e:el('span','',row)});
+    el('button','a',row,'\u2212').onclick=function(){if(state[i].cmd[j]>0){state[i].cmd[j]--;state[i].life++;draw();}};
+    el('button','b',row,'+').onclick=function(){state[i].cmd[j]++;state[i].life--;draw();};
+  });
+  open.onclick=function(){panel.style.display='block';};
+  el('button','done',panel,'Done').onclick=function(){panel.style.display='none';};
+  seats.push({box:box,life:life,nums:nums});
+});
+var reset=document.getElementById('reset'),timer;
+reset.onclick=function(){
+  clearTimeout(timer);
+  if(armed){state=fresh();draw();}
+  armed=!armed;reset.textContent=armed?'Sure?':'Reset';
+  if(armed)timer=setTimeout(function(){armed=false;reset.textContent='Reset';},3000);
+};
+document.addEventListener('touchmove',function(e){e.preventDefault();},false);
+draw();
+</script></body></html>
